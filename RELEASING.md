@@ -27,47 +27,41 @@ reserve the project name before then.
 
 ## Prepare and check a release
 
-Update `project.version` in `pyproject.toml`. After making dependency changes,
-regenerate and commit the documentation lock:
+Set `project.version` in `pyproject.toml` to the intended release version, then
+run the complete preparation from a Python 3.12+ environment:
 
 ```console
-make docs-lock
+make release-prepare VERSION=v0.1.0
 ```
 
-`make docs-lock` requires every internal `httk-*` dependency to be published
-and resolvable on PyPI at a version satisfying this project's dependency floors.
-`make release-check` only verifies an existing lock offline, so it remains
-hard-gated until that lock has been generated and committed. Until the
-dependencies are published, the development docs workflow uses its explicit
-bootstrap-fallback mode: it clones internal dependencies first, emits a warning,
-installs those checkouts, and then performs fresh external docs dependency
-resolution. Releases remain impossible by design until the lock can be
-generated and committed.
+`VERSION` is required and must equal `v` followed by `project.version`; a mismatch stops
+before preparation changes anything. The repository carries its own
+`tools/check_release.py`, so this command needs no sibling checkout or newly
+published core tooling release. Git, make, network access and the tools
+listed in [the checker instructions](tools/README.md) are required.
 
-Before tagging, refresh and commit the dependency inventories from the exact
-versions pinned by that lock:
+Preparation snapshots the current candidate, including uncommitted source
+changes, and checks it in disposable environments with published dependencies.
+It refreshes the documentation lock and inventories, runs development-only CI,
+the full release checks, a separate locked documentation build, and a fresh
+wheel installation without extras. Logs, dependency versions and artifacts
+remain in the reported output directory.
 
-```console
-make docs-inventories
-```
+After all gates pass, review the refreshed documentation inputs and the
+verified candidate, then commit the intended release files. Sign and tag that
+commit, push it and the tag, and create the GitHub release. Preparation does
+not perform those publication steps. Repeat preparation if the candidate
+changes after verification.
 
-The dependency release documentation must already be published at those
-versions. `make release-check` validates lock freshness; the workflow's
-`check-release` validates the inventory headers against the lock pins. From a
-Python 3.12 environment,
-install the development tools and run the complete local check:
+`make release-check` remains available for the local CI, strict documentation
+and distribution checks. It prints the remaining preparation and publication
+steps on success; that local check alone does not establish isolated release
+readiness.
 
-```console
-python -m pip install -e ".[dev,docs,release]"
-make release-check
-```
-
-`make release-check` includes the offline documentation lock-freshness check,
-in addition to formatting, static analysis, tests, strict documentation, an
-isolated sdist/wheel build, and strict package-metadata checks. Before tagging,
-run `make docs-lock-check` for the required full clean-environment locked
-installation and strict docs build; this is a network check. The resulting
-package files are written to `dist/`.
+Every internal dependency must already be published on PyPI at a version
+satisfying this project's dependency floors, with its release documentation
+available. The development documentation bootstrap fallback does not satisfy
+these release gates.
 
 Versions on package indexes are immutable. Use a new development or release
 candidate version when repeating an upload, for example `0.1.0rc1` followed by
@@ -99,7 +93,8 @@ real PyPI) while the package under test comes from TestPyPI.
 
 ## PyPI
 
-1. Confirm that `make release-check` succeeds on the exact commit to release.
+1. Complete `make release-prepare VERSION=v0.1.0` and commit the verified candidate,
+   including the refreshed documentation inputs.
 2. Push the commit and create a GitHub release whose tag is `v` followed by the
    package version, for example `v0.1.0`.
 3. Publish the GitHub release and approve the protected `pypi` environment.
