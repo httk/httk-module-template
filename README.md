@@ -11,9 +11,19 @@ When instantiating the template, rename in all of:
   `src/httk/registry/io/placeholder/` and the dataset identifier
   `"httk.placeholder.example_dataset"`;
 - the bracketed `httk-[placeholder]` forms in this file (remove the brackets);
-- the repository URL/name itself (this file and `.github/` reference the
-  repository only implicitly, but `docs/versioning.toml` and `pyproject.toml`
-  carry the distribution name).
+- the repository name: `pyproject.toml` and `docs/versioning.toml` give the
+  repository URL as `httk-placeholder`, and the `.github/` workflows use that
+  name as PyPI name, docs slug and staging path, so the rename above covers
+  them when the repository is named after the distribution.
+
+Then list the module's internal `httk-*` dependencies in `pyproject.toml`,
+`docs/versioning.toml`, the `docs/conf.py` intersphinx mapping, both
+dependency loops and the `checks` mapping of `.github/workflows/docs.yml`, and
+the declared distributions named in `tests/README.md`, then refresh the documentation
+inputs with `make docs-lock docs-inventories` (network targets). Keep
+`tools/check_release.py`, `tools/README.md` and `tools/check_test_layout.py`
+byte-identical to the other runtime modules. Development happens on a `develop`
+branch; `main` advances through releases.
 
 ## Description
 
@@ -29,14 +39,23 @@ python -m pip install httk-placeholder
 For local development:
 
 ```console
-python -m pip install -e ".[dev,docs]"
+python -m pip install -e ".[dev,ci,docs]"
 ```
 
 ## Development
 
-Use `make check` for formatting, type checks, and the default test profile.
-Use `make ci` for the extended test profile as well. The default profile skips
-tests marked `extended`; run `make test-extended` to select them explicitly.
+`make ci` runs the format check, lint (ruff, pydoclint and the test-layout
+check), mypy, pyright and the normal test profile; GitHub CI runs the same.
+`make test-all` runs the extended profile and the integration tests, and
+`make ci-all` runs `make ci` plus the integration tests. Tests that need only
+this repository's declared httk dependencies live in `tests/module/`; tests
+that need further httk distributions go in `tests/integration/`. See
+[tests/README.md](tests/README.md) and `docs/testing.md` for the profiles and
+their time budgets.
+
+`make docs` builds the strict documentation, executing the notebooks and
+generating one page per script in `examples/`. Release preparation is
+described in [RELEASING.md](RELEASING.md).
 
 ## Reporting
 
@@ -55,10 +74,13 @@ indices, `.index`.
 ## Registry
 
 When the module exposes a reader, writer, format adapter, serializer, command,
-provider, record, or schema, add an import-light shim under one of the reserved
-tiers: `httk.registry.cli.<module>`, `httk.registry.entries.<module>`,
-`httk.registry.io.<module>`, or `httk.registry.schemas.<module>`. The template
-includes an inactive reader example under the `io` tier:
+provider, record, schema, simulation-code support or scheduling algorithm, add
+an import-light shim under one of the six reserved tiers:
+`httk.registry.cli.<module>`, `httk.registry.codes.<module>`,
+`httk.registry.entries.<module>`, `httk.registry.io.<module>`,
+`httk.registry.scheduling.<module>`, or `httk.registry.schemas.<module>`. Tier
+directories have no `__init__.py`. The template includes an inactive reader
+example under the `io` tier:
 
 ```python
 # from httk.core.register import register_reader

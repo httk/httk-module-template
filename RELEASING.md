@@ -43,7 +43,7 @@ listed in [the checker instructions](tools/README.md) are required.
 Preparation snapshots the current candidate, including uncommitted source
 changes, and checks it in disposable environments with published dependencies.
 It refreshes the documentation lock and inventories, runs development-only CI,
-the normal test suite on Python 3.12, 3.13, and 3.14, the full release checks,
+the normal test suite on Python 3.12, 3.13, 3.14, and 3.15, the full release checks,
 a separate locked documentation build, and a fresh wheel installation without
 extras. Logs, dependency versions and artifacts remain in the reported output
 directory.
@@ -89,8 +89,8 @@ python -m venv /tmp/httk-placeholder-test
 Replace `0.1.0` with the version being tested. Unlike `httk-core`, `httk-placeholder`
 has a runtime dependency (`httk-core`), so `--no-deps` is not appropriate here:
 `import httk.placeholder` pulls in `httk.core` at import time. The
-`--extra-index-url` lets pip resolve that dependency (once it is published to the
-real PyPI) while the package under test comes from TestPyPI.
+`--extra-index-url` lets pip resolve that dependency from the real PyPI while
+the package under test comes from TestPyPI.
 
 ## PyPI
 
@@ -98,9 +98,31 @@ real PyPI) while the package under test comes from TestPyPI.
    including the refreshed documentation inputs.
 2. Push the commit and create a GitHub release whose tag is `v` followed by the
    package version, for example `v0.1.0`.
-3. Publish the GitHub release and approve the protected `pypi` environment.
+3. Publish the GitHub release. Publishing triggers both `release.yml` and
+   `docs-release.yml`; the latter validates tag/package-version/lock
+   consistency and publishes the immutable `vX.Y.Z/` documentation tree.
+   Approve the protected `pypi` environment.
 4. Verify the release from a fresh environment with `pip install httk-placeholder`.
 
 The workflow rejects a Git tag that does not match `project.version`, rebuilds
 the distributions from the tagged source, checks them, and publishes them via
 PyPI Trusted Publishing.
+
+## Repairing a generated release site
+
+`docs-repair.yml` is reserved for replacing a known-bad generated artifact
+after the tagged source and locked build have been verified. It is manually
+triggered for one `vX.Y.Z` tag and requires approval from the protected
+`docs-repair` GitHub environment; it does not change package source or release
+immutability policy.
+
+## Half-published states
+
+Documentation publishes when the GitHub release is published, independently of
+the approval of the `pypi` environment. If PyPI publication is abandoned after
+the release is published, handle the published documentation version through
+the environment-approved repair path. This ordering is an
+intentional choice in the versioned-documentation plan. Until the version is on
+PyPI, `docs-release.yml` treats a re-published release of the same tag as a
+repair and replaces its earlier `vX.Y.Z/` tree; once the version is on PyPI the
+tree is immutable.
