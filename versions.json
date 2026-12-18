@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "project": "httk-placeholder",
+  "url": "https://docs.httk.org/httk-placeholder",
+  "source_commit": "970d12527b745ec2b3665faf3a72266cbd29df02",
+  "default": {
+    "name": "dev:main",
+    "path": "dev/main/",
+    "channel": "dev"
+  },
+  "versions": [
+    {
+      "name": "dev:main",
+      "path": "dev/main/",
+      "channel": "dev"
+    }
+  ]
+}
